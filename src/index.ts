@@ -526,9 +526,10 @@ For content search within laws → Use intelligente_rechtssuche or deutsche_gese
     if (dateFrom) params.append('dateFrom', dateFrom);
     if (dateTo) params.append('dateTo', dateTo);
     if (documentType) params.append('type', documentType);
-    params.append('limit', numericLimit.toString());
+    params.append('size', numericLimit.toString());
 
-    const response = await axios.get(`${BASE_URL}/case-law`, { params });
+    // /v1/case-law was removed (HTTP 410) in favour of /v1/rechtsprechung; the API pages via `size`, not `limit`
+    const response = await axios.get(`${BASE_URL}/rechtsprechung`, { params });
     
     return {
       content: [
@@ -557,8 +558,10 @@ For content search within laws → Use intelligente_rechtssuche or deutsche_gese
         // becomes: /v1/legislation/eli/bund/bgbl-1/2006/s2748/2025-05-01/1/deu
         apiPath = url.pathname.replace('/norms/', '/v1/legislation/');
       } else if (url.pathname.startsWith('/case-law/')) {
-        // Already correct API path format
-        apiPath = url.pathname;
+        // Legacy path, now served under /v1/rechtsprechung/
+        apiPath = url.pathname.replace('/case-law/', '/v1/rechtsprechung/');
+      } else if (url.pathname.startsWith('/rechtsprechung/')) {
+        apiPath = url.pathname.replace('/rechtsprechung/', '/v1/rechtsprechung/');
       } else if (url.pathname.startsWith('/v1/')) {
         // Already an API path
         apiPath = url.pathname;
@@ -577,8 +580,10 @@ For content search within laws → Use intelligente_rechtssuche or deutsche_gese
         apiPath = `/v1/legislation/${documentId}`;
       } else {
         // Assume it's a case law document number
-        apiPath = `/v1/case-law/${documentId}`;
+        apiPath = `/v1/rechtsprechung/${documentId}`;
       }
+    } else if (documentId.startsWith('/v1/case-law/')) {
+      apiPath = documentId.replace('/v1/case-law/', '/v1/rechtsprechung/');
     }
 
     const headers: any = {};
@@ -1477,9 +1482,9 @@ ${paragraphMatches.length > 0 ? `⚖️ **KEY LEGAL REFERENCES TO CITE:** ${para
     // Handle single document response
     return `📋 **Document Details**
 Type: ${data['@type'] || 'N/A'}
-Name: ${data.name || data.headline || 'N/A'}
-Date: ${data.legislationDate || data.decisionDate || 'N/A'}
-Identifier: ${data.eli || data.ecli || data.documentNumber || 'N/A'}
+Name: ${data.name || data.headline || data.titelzeile || data.kurztitel || 'N/A'}
+Date: ${data.legislationDate || data.decisionDate || data.datum || 'N/A'}
+Identifier: ${data.eli || data.ecli || data.documentNumber || data.dokumentNummer || 'N/A'}${data.aktenzeichen ? `\nAktenzeichen: ${data.aktenzeichen}` : ''}${data.gericht ? `\nGericht: ${data.gericht}` : ''}
 
 ${JSON.stringify(data, null, 2)}`;
   }
